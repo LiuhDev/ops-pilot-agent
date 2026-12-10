@@ -1,0 +1,122 @@
+[
+  {
+    "id": "Q01",
+    "category": "exact_code",
+    "query": "报 ERR_COOL_04 流量不足怎么查？",
+    "expected_doc_id": "manual-pmp-200"
+  },
+  {
+    "id": "Q02",
+    "category": "exact_code",
+    "query": "ALM_PLC_307 掉站怎么定位？",
+    "expected_doc_id": "manual-plc-s7-1500"
+  },
+  {
+    "id": "Q03",
+    "category": "exact_code",
+    "query": "备件号 CMP-TV-71 是哪次故障换的？怎么修复的？",
+    "expected_doc_id": "inc-2026-004"
+  },
+  {
+    "id": "Q04",
+    "category": "exact_code",
+    "query": "Kluber NB52 润滑脂用错了会导致什么故障？换的什么型号轴承？",
+    "expected_doc_id": "inc-2026-010"
+  },
+  {
+    "id": "Q05",
+    "category": "exact_code",
+    "query": "ERR_VFD_09 对应的 P0-18 参数和制动电阻要求是什么？",
+    "expected_doc_id": "manual-vfd-800"
+  },
+  {
+    "id": "Q06",
+    "category": "colloquial",
+    "query": "水泵吸不上水，泵壳里发出咔咔像炒豆子一样的响声，但液位正常的，以前有类似案例吗？",
+    "expected_doc_id": "inc-2026-002"
+  },
+  {
+    "id": "Q07",
+    "category": "colloquial",
+    "query": "车间气动夹具一直往外喷油雾，油分芯才刚换不久，是什么原因？",
+    "expected_doc_id": "inc-2026-009"
+  },
+  {
+    "id": "Q08",
+    "category": "colloquial",
+    "query": "压力传感器在屏幕上一直显示 -27648 动都不动，历史上是什么原因？",
+    "expected_doc_id": "inc-2026-008"
+  },
+  {
+    "id": "Q09",
+    "category": "colloquial",
+    "query": "电机外壳摸着才 44 度不烫，但上位机突然 3 秒跳到 130 度报警停机，怎么回事？",
+    "expected_doc_id": "inc-2026-006"
+  },
+  {
+    "id": "Q10",
+    "category": "colloquial",
+    "query": "刚做完电气检修，水泵在转电流偏低但出口几乎没压力，可能是什么问题？",
+    "expected_doc_id": "manual-pmp-200"
+  },
+  {
+    "id": "Q11",
+    "category": "overheat_confusion",
+    "query": "空压机刚开机 12 分钟排气温度就飙到 110 度跳机，油位和风扇都正常，冷却器摸着冰凉，怎么修？",
+    "expected_doc_id": "inc-2026-004"
+  },
+  {
+    "id": "Q12",
+    "category": "overheat_confusion",
+    "query": "变频器柜内空调和风扇滤棉都正常，为什么运行 40 分钟还是 IGBT 过温报警？",
+    "expected_doc_id": "inc-2026-007"
+  },
+  {
+    "id": "Q13",
+    "category": "overheat_confusion",
+    "query": "MTR-300 主轴过热停机同时振动超限，3 号产线 DEV-001 差点误拆主轴的真实根因是什么？",
+    "expected_doc_id": "inc-2026-001"
+  },
+  {
+    "id": "Q14",
+    "category": "overheat_confusion",
+    "query": "VFD-800 的 IGBT 过温跳闸阈值是多少度？和载波频率有什么关系？",
+    "expected_doc_id": "manual-vfd-800"
+  },
+  {
+    "id": "Q15",
+    "category": "overheat_confusion",
+    "query": "MTR-300 定子绕组热态和冷态绝缘电阻标准分别是多少兆欧？",
+    "expected_doc_id": "manual-mtr-300"
+  },
+  {
+    "id": "Q16",
+    "category": "hard_diagnosis",
+    "query": "主轴一启动加速，旁边远程 I/O 从站就掉线 2 秒，交换机 CRC 错包暴增，历史上有解决案例吗？",
+    "expected_doc_id": "inc-2026-003"
+  },
+  {
+    "id": "Q17",
+    "category": "hard_diagnosis",
+    "query": "主轴换刀急减速时直流母线冲到 818V 跳闸，怎么排查处理？",
+    "expected_doc_id": "inc-2026-005"
+  },
+  {
+    "id": "Q18",
+    "category": "hard_diagnosis",
+    "query": "远程把 PLC 从 STOP 切到 RUN 或者强制置位安全点位需要什么审批？",
+    "expected_doc_id": "manual-plc-s7-1500"
+  },
+  {
+    "id": "Q19",
+    "category": "hard_diagnosis",
+    "query": "4~20mA 模拟量回路用万用表测电流小于多少毫安说明传感器断线？",
+    "expected_doc_id": "manual-plc-s7-1500"
+  },
+  {
+    "id": "Q20",
+    "category": "hard_diagnosis",
+    "query": "空压机卸载压力不能远程调高超过多少 MPa？哪些写操作严禁远程执行？",
+    "expected_doc_id": "manual-cmp-500"
+  }
+]
