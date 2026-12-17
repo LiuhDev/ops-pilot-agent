@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsPilot-Agent · 工业智能排障与运维编排控制台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #162033;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: radial-gradient(circle at top left, #13223b 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(17, 24, 39, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span {
+      font-size: 12px; color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .session-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .session-bar input, .session-bar select {
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 10px; font-size: 13px;
+    }
+    .session-bar input { width: 170px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 600; padding: 7px 14px;
+      transition: all 0.15s ease;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+    .btn-approve { background: #059669; color: #fff; }
+    .btn-edit { background: #d97706; color: #fff; }
+    .btn-reject { background: #dc2626; color: #fff; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr) 360px;
+      gap: 16px;
+      padding: 18px 24px 32px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 13px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* Pipeline nodes */
+    .pipeline { display: flex; flex-direction: column; gap: 8px; }
+    .node-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 13px; transition: all 0.2s ease;
+    }
+    .node-left { display: flex; align-items: center; gap: 9px; }
+    .led {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #475569; flex-shrink: 0;
+    }
+    .node-item.done { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.06); }
+    .node-item.done .led { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .node-item.waiting { border-color: rgba(251, 191, 36, 0.7); background: rgba(251, 191, 36, 0.1); }
+    .node-item.waiting .led { background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: pulse 1.2s infinite; }
+    .node-item.active { border-color: rgba(56, 189, 248, 0.7); background: rgba(56, 189, 248, 0.1); }
+    .node-item.active .led { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: pulse 1s infinite; }
+    .node-tag { font-size: 11px; color: var(--muted); }
+    .node-item.done .node-tag { color: var(--emerald); }
+    .node-item.waiting .node-tag { color: var(--amber); font-weight: 700; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Presets & Query */
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .preset-btn {
+      background: var(--panel-2); color: #cbd5e1;
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 12px; font-weight: 500;
+    }
+    .preset-btn:hover { border-color: var(--cyan); color: #fff; }
+    .query-row { display: flex; gap: 10px; }
+    textarea.query-input {
+      flex: 1; min-height: 68px; resize: vertical;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; font-family: inherit;
+    }
+    textarea.query-input:focus { outline: none; border-color: var(--cyan); }
+
+    /* HITL Approval Modal Card */
+    .approval-box {
+      display: none;
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), rgba(220, 38, 38, 0.08));
+      border: 1.5px solid rgba(251, 191, 36, 0.7);
+      border-radius: 12px;
+      padding: 16px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .approval-box.show { display: flex; }
+    .approval-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 700; color: var(--amber); font-size: 15px;
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .badge-high { background: rgba(248, 113, 113, 0.18); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.45); }
+    .badge-read { background: rgba(56, 189, 248, 0.16); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-ok { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .badge-cite {
+      background: rgba(167, 139, 250, 0.16); color: var(--purple);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin: 0 2px;
+    }
+    .args-editor {
+      width: 100%; min-height: 110px;
+      background: #090e1a; color: #f8fafc;
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .note-input {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 13px;
+    }
+    .approval-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Execution banner */
+    .exec-banner {
+      display: none; padding: 12px 14px; border-radius: 10px; font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word;
+    }
+    .exec-banner.show { display: block; }
+    .exec-banner.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+    .exec-banner.blocked { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; }
+
+    /* Report */
+    .report-body {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; min-height: 240px; font-size: 14px; overflow-x: auto;
+    }
+    .report-body h1, .report-body h2, .report-body h3 { margin: 12px 0 6px; color: #f8fafc; }
+    .report-body h1 { font-size: 17px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .report-body h2 { font-size: 15px; color: var(--cyan); }
+    .report-body h3 { font-size: 14px; }
+    .report-body p, .report-body li { margin: 5px 0; color: #dbeafe; }
+    .report-body ul, .report-body ol { padding-left: 20px; }
+    .report-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+    .report-body th, .report-body td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .report-body th { background: var(--panel-2); color: var(--cyan); }
+    .report-body code { background: #1e293b; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+    .citations-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    /* Right panel */
+    .audit-list, .trace-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+    .audit-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 12px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .audit-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .audit-args {
+      background: #090e1a; padding: 6px 8px; border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #cbd5e1; white-space: pre-wrap; word-break: break-all; max-height: 90px; overflow-y: auto;
+    }
+    .trace-item {
+      font-size: 12px; color: #cbd5e1; background: var(--bg);
+      border-left: 3px solid var(--cyan); padding: 6px 10px; border-radius: 4px;
+      word-break: break-word;
+    }
+    .empty-hint { color: var(--muted); font-size: 13px; text-align: center; padding: 16px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot" id="healthDot"></div>
+      <h1>OpsPilot-Agent</h1>
+      <span>Industrial Multi-Agent · Hybrid RAG · HITL</span>
+    </div>
+    <div class="session-bar">
+      <select id="namespaceSelect" title="长期记忆命名空间">
+        <option value="demo_workshop_3">记忆空间: demo_workshop_3</option>
+        <option value="">不使用长期记忆</option>
+      </select>
+      <button class="btn-ghost" onclick="viewMemories()">🧠 车间记忆</button>
+      <input id="threadIdInput" placeholder="thread_id（自动生成或输入恢复）" />
+      <button class="btn-ghost" id="restoreBtn" onclick="restoreThread()">🔄 刷新断点还原</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左栏：8 节点实时编排管线 -->
+    <section class="card">
+      <div class="card-title">
+        <span>LangGraph 状态管线</span>
+        <span id="statusText" style="color: var(--cyan); text-transform: none;">就绪</span>
+      </div>
+      <div class="pipeline" id="pipeline">
+        <div class="node-item" data-node="triage"><div class="node-left"><span class="led"></span><span>1. Triage 分诊路由</span></div><span class="node-tag">等待</span></div>
+        <div class="node-item" data-node="telemetry_agent"><div class="node-left"><span class="led"></span><span>2a. Telemetry 遥测取证</span></div><span class="node-tag">并行</span></div>
+        <div class="node-item" data-node="knowledge_agent"><div class="node-left"><span class="led"></span><span>2b. Agentic RAG 检索</span></div><span class="node-tag">并行</span></div>
+        <div class="node-item" data-node="critic"><div class="node-left"><span class="led"></span><span>3. Critic 质检反思</span></div><span class="node-tag">等待</span></div>
+        <div class="node-item" data-node="synthesizer"><div class="node-left"><span class="led"></span><span>4. Synthesizer 联合诊断</span></div><span class="node-tag">等待</span></div>
+        <div class="node-item" data-node="proposal"><div class="node-left"><span class="led"></span><span>5. Proposal 高危提案</span></div><span class="node-tag">等待</span></div>
+        <div class="node-item" data-node="human_approval"><div class="node-left"><span class="led"></span><span>6. HITL 人工审批</span></div><span class="node-tag">挂起点</span></div>
+        <div class="node-item" data-node="action_executor"><div class="node-left"><span class="led"></span><span>7. Action 执行网关</span></div><span class="node-tag">等待</span></div>
+      </div>
+      <div style="font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px;">
+        <div>设备识别：<strong id="metaDevice" style="color: var(--text);">-</strong></div>
+        <div>告警等级：<strong id="metaSeverity" style="color: var(--text);">-</strong></div>
+        <div>审批状态：<strong id="metaApproval" style="color: var(--text);">-</strong></div>
+      </div>
+    </section>
+
+    <!-- 中栏：提问、审批弹窗与诊断报告 -->
+    <section class="card">
+      <div class="card-title">
+        <span>工业排障工作台</span>
+        <span style="font-size: 11px; color: var(--muted); text-transform: none;">一键触发经典场景（面试演示零失误）</span>
+      </div>
+      <div class="presets">
+        <button class="preset-btn" onclick="usePreset('vfd')">⚡ VFD-800 818V 跳闸（高危工单审批）</button>
+        <button class="preset-btn" onclick="usePreset('mtr')">🔥 MTR-300 ERR_COOL_04（切备用泵+长期记忆）</button>
+        <button class="preset-btn" onclick="usePreset('plc')">📡 PLC 压力传感器 -27648 断线</button>
+        <button class="preset-btn" onclick="usePreset('qa')">📖 4~20mA 断线阈值（纯问答快路径）</button>
+      </div>
+      <div class="query-row">
+        <textarea id="queryInput" class="query-input" placeholder="输入工业设备故障现象、告警码或技术问题..."></textarea>
+        <button class="btn-primary" id="sendBtn" onclick="startDiagnosis()" style="min-width: 110px;">🚀 发起诊断</button>
+      </div>
+
+      <!-- HITL 人工审批确认卡片 -->
+      <div class="approval-box" id="approvalBox">
+        <div class="approval-header">
+          <span>⚠️ 检测到高危写操作，流程已挂起落盘 PostgreSQL，等待人工审批</span>
+          <span class="badge badge-high" id="approvalToolBadge">HIGH_RISK_WRITE</span>
+        </div>
+        <div style="font-size: 13px; color: #fde68a;">
+          待执行工具：<strong id="approvalToolName" style="color: #fff;"></strong>（可直接编辑下方 JSON 参数后点“修改参数并批准”）
+        </div>
+        <textarea id="approvalArgsEditor" class="args-editor"></textarea>
+        <input id="approvalNote" class="note-input" placeholder="审批备注（如：产线正在赶工，改为 P2 夜班停机检修）" />
+        <div class="approval-actions">
+          <button class="btn-approve" id="btnApprove" onclick="submitApproval('approved')">✅ 原参数批准执行</button>
+          <button class="btn-edit" id="btnEdit" onclick="submitApproval('edited')">✏️ 修改参数后批准</button>
+          <button class="btn-reject" id="btnReject" onclick="submitApproval('rejected')">🛑 驳回并物理拦截</button>
+        </div>
+      </div>
+
+      <!-- 执行结果横幅 -->
+      <div class="exec-banner" id="execBanner"></div>
+
+      <!-- 溯源引用 -->
+      <div class="citations-row" id="citationsRow" style="display: none;">
+        <span style="font-size: 12px; color: var(--muted);">溯源引用：</span>
+        <div id="citationsList"></div>
+      </div>
+
+      <!-- 联合诊断报告 -->
+      <div class="card-title" style="margin-top: 4px;"><span>联合诊断报告（循证引用）</span></div>
+      <div class="report-body" id="reportBody">
+        <div class="empty-hint">点击上方任意工业预设场景或输入故障描述，实时观察 Multi-Agent 编排与人工审批全流程。</div>
+      </div>
+    </section>
+
+    <!-- 右栏：工具调用审计 & 轨迹时间线 -->
+    <section class="card">
+      <div class="card-title">
+        <span>工具权限审计日志</span>
+        <span id="auditCount" style="color: var(--cyan);">0 次</span>
+      </div>
+      <div class="audit-list" id="auditList">
+        <div class="empty-hint">暂无工具调用记录</div>
+      </div>
+
+      <div class="card-title" style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 12px;">
+        <span>节点实时轨迹 (SSE Updates)</span>
+      </div>
+      <div class="trace-list" id="traceList">
+        <div class="empty-hint">等待事件流...</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      vfd: { query: "2号车间变频器 VFD-800 主轴换刀急减速时直流母线冲到 818V 跳闸，怎么排查处理？", ns: "" },
+      mtr: { query: "3号车间主轴电机 MTR-300 报 ERR_COOL_04 过热告警，怎么排查处理？", ns: "demo_workshop_3" },
+      plc: { query: "压力传感器在屏幕上一直显示 -27648 异常，怎么排查处理？", ns: "demo_workshop_3" },
+      qa:  { query: "4~20mA 模拟量回路用万用表测电流小于多少毫安说明传感器断线？", ns: "" },
+    };
+
+    let currentThreadId = "";
+    let auditLogs = [];
+
+    function usePreset(key) {
+      document.getElementById("queryInput").value = PRESETS[key].query;
+      document.getElementById("namespaceSelect").value = PRESETS[key].ns;
+    }
+
+    function resetUI() {
+      auditLogs = [];
+      document.querySelectorAll(".node-item").forEach(el => {
+        el.className = "node-item";
+        el.querySelector(".node-tag").textContent = "等待";
+      });
+      document.getElementById("approvalBox").classList.remove("show");
+      document.getElementById("execBanner").className = "exec-banner";
+      document.getElementById("execBanner").textContent = "";
+      document.getElementById("citationsRow").style.display = "none";
+      document.getElementById("citationsList").innerHTML = "";
+      document.getElementById("reportBody").innerHTML = '<div class="empty-hint">Multi-Agent 正在并行取证与推理中...</div>';
+      document.getElementById("auditList").innerHTML = '<div class="empty-hint">暂无工具调用记录</div>';
+      document.getElementById("auditCount").textContent = "0 次";
+      document.getElementById("traceList").innerHTML = "";
+      document.getElementById("metaDevice").textContent = "-";
+      document.getElementById("metaSeverity").textContent = "-";
+      document.getElementById("metaApproval").textContent = "-";
+    }
+
+    function setNodeState(nodeName, state, tagText) {
+      const el = document.querySelector(`.node-item[data-node="${nodeName}"]`);
+      if (!el) return;
+      el.className = `node-item ${state}`;
+      el.querySelector(".node-tag").textContent = tagText;
+    }
+
+    function appendTrace(text) {
+      const box = document.getElementById("traceList");
+      if (box.querySelector(".empty-hint")) box.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = "trace-item";
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderAudits() {
+      const box = document.getElementById("auditList");
+      document.getElementById("auditCount").textContent = `${auditLogs.length} 次`;
+      if (!auditLogs.length) {
+        box.innerHTML = '<div class="empty-hint">暂无工具调用记录</div>';
+        return;
+      }
+      box.innerHTML = auditLogs.map(rec => {
+        const riskCls = rec.risk_level === "high_risk_write" ? "badge-high" : "badge-read";
+        const statusCls = rec.status === "blocked" ? "badge-high" : "badge-ok";
+        return `
+          <div class="audit-card">
+            <div class="audit-top">
+              <strong>${escapeHtml(rec.tool_name)}</strong>
+              <div>
+                <span class="badge ${riskCls}">${escapeHtml(rec.risk_level)}</span>
+                <span class="badge ${statusCls}">${escapeHtml(rec.status)}</span>
+              </div>
+            </div>
+            <div style="color: var(--muted);">${escapeHtml(rec.summary || "")} (${rec.latency_ms ?? 0}ms)</div>
+            <div class="audit-args">${escapeHtml(JSON.stringify(rec.args || {}, null, 2))}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderCitations(citations) {
+      const list = [...new Set(citations || [])];
+      if (!list.length) return;
+      document.getElementById("citationsRow").style.display = "flex";
+      document.getElementById("citationsList").innerHTML = list
+        .map(c => `<span class="badge badge-cite">[${escapeHtml(c)}]</span>`).join("");
+    }
+
+    function showApprovalCard(payload) {
+      if (!payload || !payload.proposed_action) return;
+      const action = payload.proposed_action;
+      document.getElementById("approvalToolName").textContent = action.tool_name;
+      document.getElementById("approvalToolBadge").textContent = action.risk_level || "high_risk_write";
+      document.getElementById("approvalArgsEditor").value = JSON.stringify(action.args || {}, null, 2);
+      document.getElementById("approvalNote").value = "";
+      document.getElementById("approvalBox").classList.add("show");
+      setNodeState("human_approval", "waiting", "待审批");
+      document.getElementById("statusText").textContent = "等待人工审批";
+      document.getElementById("metaApproval").textContent = "pending";
+    }
+
+    function showExecutionResult(text, approvalStatus) {
+      if (!text) return;
+      const banner = document.getElementById("execBanner");
+      banner.textContent = text;
+      banner.className = `exec-banner show ${approvalStatus === "rejected" ? "blocked" : "ok"}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderMarkdown(md) {
+      if (!md) return '<div class="empty-hint">暂无报告内容</div>';
+      const lines = md.split("\n");
+      let html = "";
+      let inTable = false;
+      let inList = false;
+
+      const formatInline = (txt) => escapeHtml(txt)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[(manual-[a-z0-9-]+|inc-\d{4}-\d{3}|长期记忆)\]/g, '<span class="badge badge-cite">[$1]</span>');
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line.startsWith("|") && line.endsWith("|")) {
+          if (inList) { html += "</ul>"; inList = false; }
+          if (/^\|[\s-:|]+\|$/.test(line)) continue;
+          const cells = line.slice(1, -1).split("|").map(c => c.trim());
+          if (!inTable) {
+            html += "<table><thead><tr>" + cells.map(c => `<th>${formatInline(c)}</th>`).join("") + "</tr></thead><tbody>";
+            inTable = true;
+          } else {
+            html += "<tr>" + cells.map(c => `<td>${formatInline(c)}</td>`).join("") + "</tr>";
+          }
+          continue;
+        }
+        if (inTable) { html += "</tbody></table>"; inTable = false; }
+
+        if (line.startsWith("### ")) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h3>${formatInline(line.slice(4))}</h3>`;
+        } else if (line.startsWith("## ")) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h2>${formatInline(line.slice(3))}</h2>`;
+        } else if (line.startsWith("# ")) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h1>${formatInline(line.slice(2))}</h1>`;
+        } else if (/^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${formatInline(line.replace(/^[-*]\s+|^\d+\.\s+/, ""))}</li>`;
+        } else if (line === "---") {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += "<hr style='border:none;border-top:1px solid var(--border);margin:10px 0;'/>";
+        } else if (line) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<p>${formatInline(line)}</p>`;
+        }
+      }
+      if (inTable) html += "</tbody></table>";
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    // 原生 fetch + ReadableStream 消费 POST SSE
+    async function consumePostSSE(url, bodyObj) {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyObj),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+        throw new Error(`HTTP ${resp.status}: ${err.detail || resp.statusText}`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() || "";
+
+        for (const frame of frames) {
+          if (!frame.trim()) continue;
+          let eventName = "";
+          let dataStr = "";
+          for (const line of frame.split("\n")) {
+            if (line.startsWith("event:")) eventName = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataStr += line.slice(5).trim();
+          }
+          if (eventName && dataStr) {
+            handleSSEEvent(eventName, JSON.parse(dataStr));
+          }
+        }
+      }
+    }
+
+    function handleSSEEvent(eventName, data) {
+      if (eventName === "session") {
+        currentThreadId = data.thread_id;
+        document.getElementById("threadIdInput").value = currentThreadId;
+        appendTrace(`[session] 工单会话已建立 thread_id=${currentThreadId}`);
+      } else if (eventName === "node_update") {
+        const node = data.node;
+        const delta = data.data || {};
+        setNodeState(node, "done", "完成");
+        if (delta.device_model) document.getElementById("metaDevice").textContent = delta.device_model;
+        if (delta.severity) document.getElementById("metaSeverity").textContent = delta.severity;
+        if (delta.approval_status) document.getElementById("metaApproval").textContent = delta.approval_status;
+        if (delta.diagnosis_report) {
+          document.getElementById("reportBody").innerHTML = renderMarkdown(delta.diagnosis_report);
+        }
+        if (delta.citations && delta.citations.length) renderCitations(delta.citations);
+        if (delta.tool_audit_logs && delta.tool_audit_logs.length) {
+          auditLogs = auditLogs.concat(delta.tool_audit_logs);
+          renderAudits();
+        }
+        if (delta.trace_logs) {
+          delta.trace_logs.forEach(t => appendTrace(t));
+        }
+        if (delta.execution_result) {
+          showExecutionResult(delta.execution_result, delta.approval_status);
+        }
+      } else if (eventName === "approval_required") {
+        appendTrace("[HITL] 流程已在 human_approval 节点挂起并落盘 PostgreSQL，等待人工拍板");
+        showApprovalCard(data.payload);
+      } else if (eventName === "done") {
+        document.getElementById("statusText").textContent = "已完成";
+        document.getElementById("approvalBox").classList.remove("show");
+        if (data.diagnosis_report) {
+          document.getElementById("reportBody").innerHTML = renderMarkdown(data.diagnosis_report);
+        }
+        if (data.citations) renderCitations(data.citations);
+        if (data.tool_audit_logs) {
+          auditLogs = data.tool_audit_logs;
+          renderAudits();
+        }
+        if (data.approval_status) document.getElementById("metaApproval").textContent = data.approval_status;
+        if (data.execution_result) showExecutionResult(data.execution_result, data.approval_status);
+        appendTrace(`[done] 诊断编排全部完成（approval_status=${data.approval_status || "not_required"}）`);
+      } else if (eventName === "error") {
+        document.getElementById("statusText").textContent = "执行出错";
+        appendTrace(`[error] ${data.message}`);
+        alert(`执行出错: ${data.message}`);
+      }
+    }
+
+    async function startDiagnosis() {
+      const query = document.getElementById("queryInput").value.trim();
+      if (!query) return alert("请先输入故障描述或点击上方预设场景！");
+      const ns = document.getElementById("namespaceSelect").value || null;
+
+      resetUI();
+      document.getElementById("sendBtn").disabled = true;
+      document.getElementById("statusText").textContent = "流式执行中...";
+      setNodeState("triage", "active", "运行中");
+
+      try {
+        await consumePostSSE("/api/v1/diagnose/stream", { query, namespace: ns });
+      } catch (err) {
+        appendTrace(`[error] ${err.message}`);
+        alert(err.message);
+      } finally {
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    async function submitApproval(decision) {
+      if (!currentThreadId) return;
+      let editedArgs = {};
+      if (decision === "edited") {
+        try {
+          editedArgs = JSON.parse(document.getElementById("approvalArgsEditor").value);
+        } catch (e) {
+          return alert("修改后的参数不是合法 JSON，请检查括号与引号！");
+        }
+      }
+      const note = document.getElementById("approvalNote").value.trim();
+
+      ["btnApprove", "btnEdit", "btnReject"].forEach(id => document.getElementById(id).disabled = true);
+      document.getElementById("statusText").textContent = "恢复执行中...";
+      setNodeState("human_approval", "active", "恢复中");
+
+      try {
+        await consumePostSSE("/api/v1/diagnose/resume", {
+          thread_id: currentThreadId,
+          decision,
+          edited_args: editedArgs,
+          reviewer_note: note,
+        });
+      } catch (err) {
+        appendTrace(`[error] ${err.message}`);
+        alert(err.message);
+      } finally {
+        ["btnApprove", "btnEdit", "btnReject"].forEach(id => document.getElementById(id).disabled = false);
+      }
+    }
+
+      async function viewMemories() {
+        const ns = document.getElementById("namespaceSelect").value;
+        if (!ns) return alert("当前未选择记忆空间，请先选择如 demo_workshop_3！");
+        try {
+          const resp = await fetch(`/api/v1/memories/${encodeURIComponent(ns)}`);
+          const data = await resp.json();
+          if (!data.memories || !data.memories.length) {
+            return alert(`[${ns}] 当前暂无活跃长期记忆。`);
+          }
+          const lines = data.memories.map(m => `• [id=${m.id}][${m.memory_type}] ${m.content}`).join("\n\n");
+          alert(`【${ns} 当前活跃长期记忆（共 ${data.count} 条）】\n\n${lines}`);
+        } catch (err) {
+          alert("查询记忆失败: " + err.message);
+        }
+      }
+
+      async function restoreThread() {
+      const tid = document.getElementById("threadIdInput").value.trim();
+      if (!tid) return alert("请先输入要恢复的 thread_id！");
+      resetUI();
+      try {
+        const resp = await fetch(`/api/v1/diagnose/${encodeURIComponent(tid)}`);
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+          throw new Error(`HTTP ${resp.status}: ${err.detail}`);
+        }
+        const data = await resp.json();
+        currentThreadId = data.thread_id;
+        document.getElementById("metaDevice").textContent = data.device_model || "-";
+        document.getElementById("metaSeverity").textContent = data.severity || "-";
+        document.getElementById("metaApproval").textContent = data.approval_status || "-";
+        document.getElementById("reportBody").innerHTML = renderMarkdown(data.diagnosis_report);
+        renderCitations(data.citations);
+        auditLogs = data.tool_audit_logs || [];
+        renderAudits();
+        ["triage", "knowledge_agent", "critic", "synthesizer", "proposal"].forEach(n => setNodeState(n, "done", "已落盘"));
+        if (auditLogs.some(a => a.risk_level === "read_only")) setNodeState("telemetry_agent", "done", "已落盘");
+
+        if (data.status === "waiting_approval" && data.pending_approval) {
+          showApprovalCard(data.pending_approval);
+          appendTrace(`[restore] 从 PostgreSQL 成功还原挂起审批单 thread_id=${tid}`);
+        } else {
+          setNodeState("human_approval", "done", "完成");
+          setNodeState("action_executor", "done", "完成");
+          document.getElementById("statusText").textContent = "已完成";
+          showExecutionResult(data.execution_result, data.approval_status);
+          appendTrace(`[restore] 从 PostgreSQL 还原已完成工单 thread_id=${tid}`);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+  </script>
+</body>
+</html>
