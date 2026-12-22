@@ -7,7 +7,7 @@ from openai import AsyncOpenAI
 from ops_pilot.config import settings
 from ops_pilot.graph.state import OpsPilotState
 from ops_pilot.rag.agentic_rag import AgenticRAGService
-from ops_pilot.tools.industrial_tools import execute_tool
+from ops_pilot.tools.gateway import aexecute_tool
 
 _SYNTHESIZER_SYSTEM_PROMPT = (
     "你是工业产线联合故障诊断专家。\n"
@@ -71,13 +71,15 @@ def route_after_triage(state: OpsPilotState) -> str | list[str]:
         return "knowledge_agent"
 
 
-def telemetry_agent_node(state: OpsPilotState) -> dict[str, Any]:
+async def telemetry_agent_node(state: OpsPilotState) -> dict[str, Any]:
     findings: list[str] = []
     audits: list[dict[str, Any]] = []
 
     device_model = state["device_model"]
     if device_model != "UNKNOWN":
-        scada, rec_scada = execute_tool("query_scada_metrics", {"device_model": device_model})
+        scada, rec_scada = await aexecute_tool(
+            "query_scada_metrics", {"device_model": device_model}
+        )
         audits.append(rec_scada.model_dump())
         if scada.get("found"):
             kv = ",".join(
@@ -87,7 +89,9 @@ def telemetry_agent_node(state: OpsPilotState) -> dict[str, Any]:
         else:
             findings.append(f"[SCADA 遥测] {device_model}: 无实时遥测数据")
 
-        alerts_data, rec_alerts = execute_tool("list_active_alerts", {"device_model": device_model})
+        alerts_data, rec_alerts = await aexecute_tool(
+            "list_active_alerts", {"device_model": device_model}
+        )
         audits.append(rec_alerts.model_dump())
         alerts = alerts_data.get("alerts") or []
         if alerts:
@@ -97,7 +101,7 @@ def telemetry_agent_node(state: OpsPilotState) -> dict[str, Any]:
     plc_channel = state["plc_channel"]
     if plc_channel or device_model == "PLC-S7-1500":
         ch = plc_channel or "AI-02"
-        plc_data, rec_plc = execute_tool(
+        plc_data, rec_plc = await aexecute_tool(
             "read_plc_channel", {"plc_model": "PLC-S7-1500", "channel": ch}
         )
         audits.append(rec_plc.model_dump())

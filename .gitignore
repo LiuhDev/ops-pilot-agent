@@ -5,6 +5,10 @@ __pycache__/
 .ruff_cache/
 .env
 .vscode/
+.idea/
+*.iml
 .DS_Store
 *.db
 *.sqlite3
+*.log
+target/

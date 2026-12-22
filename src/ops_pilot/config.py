@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +25,11 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://opspilot:opspilot_dev_password@127.0.0.1:5433/opspilot"
     redis_url: str = "redis://127.0.0.1:6380/0"
+
+    tool_backend: Literal["local", "mes_http", "mcp_stdio", "mcp_http"] = "local"
+    mes_base_url: str = "http://127.0.0.1:8081"
+    mes_api_key: str = "opspilot-mes-dev-key"
+    mcp_server_url: str = "http://127.0.0.1:8082/mcp"
 
 
 settings = Settings()

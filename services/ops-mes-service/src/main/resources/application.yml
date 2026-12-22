@@ -1,0 +1,19 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: ops-mes-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/opspilot}
+    username: ${SPRING_DATASOURCE_USERNAME:opspilot}
+    password: ${SPRING_DATASOURCE_PASSWORD:opspilot_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+mes:
+  api-key: ${MES_API_KEY:opspilot-mes-dev-key}

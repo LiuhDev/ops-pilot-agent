@@ -1,0 +1,26 @@
+# Git & VCS
+.git
+.gitignore
+
+# Secrets & local env (NEVER bake into Docker image!)
+.env
+.env.*
+!.env.example
+
+# Python caches & local virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+
+# Java service (built separately via services/ops-mes-service/Dockerfile)
+services/
+
+# OS / IDE junk
+.DS_Store
+.idea/
+.vscode/
+*.log

@@ -1,5 +1,6 @@
 from typing import Any, Literal
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from openai import AsyncOpenAI
@@ -12,7 +13,8 @@ from ops_pilot.graph.investigator_graph import (
     triage_node,
 )
 from ops_pilot.graph.state import OpsPilotState
-from ops_pilot.tools.industrial_tools import TOOL_RISK_REGISTRY, ToolCallRecord, execute_tool
+from ops_pilot.tools.gateway import aexecute_tool
+from ops_pilot.tools.industrial_tools import TOOL_RISK_REGISTRY, ToolCallRecord
 
 
 def critic_node(state: OpsPilotState) -> dict[str, Any]:
@@ -130,7 +132,9 @@ def human_approval_node(state: OpsPilotState) -> dict[str, Any]:
             }
 
 
-def action_executor_node(state: OpsPilotState) -> dict[str, Any]:
+async def action_executor_node(
+    state: OpsPilotState, config: RunnableConfig | None = None
+) -> dict[str, Any]:
     action = state.get("proposed_action")
     if not action:
         return {
@@ -156,7 +160,11 @@ def action_executor_node(state: OpsPilotState) -> dict[str, Any]:
             "execution_result": f"已拦截：高危写操作 {tool_name} 未获批准，系统未下发执行。",
             "trace_logs": [f"[action_executor] 拦截未批准高危写操作 {tool_name}"],
         }
-    result, record = execute_tool(tool_name, tool_args, approved=True)
+    thread_id = ((config or {}).get("configurable") or {}).get("thread_id", "local")
+    idempotency_key = f"{thread_id}:action_executor"
+    result, record = await aexecute_tool(
+        tool_name, tool_args, approved=True, idempotency_key=idempotency_key
+    )
     return {
         "tool_audit_logs": [record.model_dump()],
         "execution_result": f"已批准执行 {tool_name} 成功：{result}",
